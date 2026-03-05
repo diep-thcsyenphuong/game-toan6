@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Toán 6 - Vui Xuân Nhận Lì Xì</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- MathJax for rendering Math formulas -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at center, #FFEB3B 0%, #F44336 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #333;
+        }
+
+        /* Spring Decorations & Animations */
+        .petal {
+            position: fixed;
+            top: -10%;
+            z-index: 0;
+            user-select: none;
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            border: 2px solid #FFC107;
+            position: relative;
+            z-index: 10;
+        }
+
+        .btn-option {
+            transition: all 0.2s;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: #F44336;
+            background-color: #FFF3E0;
+        }
+
+        .btn-option.correct {
+            background-color: #4CAF50 !important;
+            color: white !important;
+            border-color: #388E3C !important;
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-option.wrong {
+            background-color: #F44336 !important;
+            color: white !important;
+            border-color: #D32F2F !important;
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        .mjx-chtml {
+            font-size: 110% !important;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #F44336; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 relative">
+
+    <!-- Falling Petals Container -->
+    <div id="petals-container"></div>
+
+    <!-- 1. START SCREEN -->
+    <div id="screen-start" class="glass-panel w-full max-w-md p-8 text-center animate-fade-in">
+        <div class="text-6xl mb-4">🧧🌸🌼</div>
+        <h1 class="text-3xl font-black text-red-600 mb-2 leading-tight">VUI XUÂN TOÁN HỌC<br><span class="text-yellow-500 text-2xl">LỚP 6</span></h1>
+        <p class="text-gray-600 mb-6 font-bold">Ôn tập giữa kì 2 - Chinh phục điểm 10!</p>
+        
+        <div class="space-y-4 text-left">
+            <div>
+                <label class="block font-bold text-red-700 mb-1">Họ và Tên:</label>
+                <input type="text" id="input-name" class="w-full px-4 py-3 rounded-xl border-2 border-yellow-400 focus:outline-none focus:border-red-500 bg-white/80" placeholder="Nhập tên của bạn..." required>
+            </div>
+            <div>
+                <label class="block font-bold text-red-700 mb-1">Lớp:</label>
+                <input type="text" id="input-class" class="w-full px-4 py-3 rounded-xl border-2 border-yellow-400 focus:outline-none focus:border-red-500 bg-white/80" placeholder="VD: 6A1" required>
+            </div>
+            
+            <button onclick="showRules()" class="w-full text-blue-600 underline font-bold text-center hover:text-blue-800">
+                📖 Xem Luật Chơi
+            </button>
+
+            <button onclick="startGame()" class="w-full bg-gradient-to-r from-red-500 to-yellow-500 text-white font-black text-xl py-4 rounded-xl shadow-lg hover:from-red-600 hover:to-yellow-600 transform transition hover:scale-105 active:scale-95">
+                🚀 BẮT ĐẦU CHƠI
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. GAME SCREEN -->
+    <div id="screen-game" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex flex-col items-center justify-center p-2 sm:p-6">
+        <div class="glass-panel w-full max-w-5xl p-4 sm:p-8 flex flex-col h-full max-h-[95vh] overflow-y-auto relative border-4 border-yellow-400 shadow-[0_0_30px_rgba(255,215,0,0.4)]">
+            <!-- Header -->
+            <div class="flex justify-between items-center border-b-2 border-yellow-300 pb-3 mb-6 sticky top-0 bg-white/95 z-10 px-2 rounded-lg shadow-sm">
+                <div class="flex flex-col">
+                    <span id="player-info" class="font-bold text-red-600 text-lg md:text-2xl"></span>
+                    <span class="text-sm md:text-base text-gray-600">Câu <span id="current-question-num" class="font-bold text-black text-xl">1</span>/30</span>
+                </div>
+                <div class="flex gap-2 md:gap-4 items-center">
+                    <div class="bg-red-100 px-3 py-1 md:py-2 rounded-lg border border-red-200 text-center shadow-inner">
+                        <div class="text-[10px] md:text-sm text-red-500 font-bold">THỜI GIAN</div>
+                        <div id="timer-display" class="font-black text-red-600 text-lg md:text-2xl">30:00</div>
+                    </div>
+                    <div class="bg-yellow-100 px-3 py-1 md:py-2 rounded-lg border border-yellow-200 text-center shadow-inner">
+                        <div class="text-[10px] md:text-sm text-yellow-600 font-bold">ĐIỂM</div>
+                        <div id="score-display" class="font-black text-yellow-600 text-lg md:text-2xl">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="flex-grow flex flex-col justify-center">
+                <div id="question-text" class="text-xl md:text-4xl font-bold text-gray-800 mb-8 text-center leading-relaxed">
+                    <!-- Question injected here -->
+                </div>
+
+                <!-- Options Grid -->
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                    <!-- Buttons injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. RESULT SCREEN -->
+    <div id="screen-result" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md p-8 text-center animate-fade-in relative border-4 border-yellow-400 shadow-[0_0_30px_rgba(255,215,0,0.5)]">
+            <div id="result-icon" class="text-7xl mb-4 drop-shadow-lg">🏆</div>
+            <h2 class="text-3xl font-black text-red-600 mb-2">HOÀN THÀNH!</h2>
+            
+            <!-- BẢNG ĐIỂM VINH DANH -->
+            <div class="bg-yellow-100 rounded-2xl p-5 my-4 border-2 border-yellow-400 shadow-inner">
+                <p id="result-player" class="font-black text-2xl text-red-700 uppercase"></p>
+                <p id="result-class" class="text-base font-bold text-gray-700 mb-3"></p>
+                <div class="h-px w-2/3 bg-yellow-300 mx-auto my-2"></div>
+                <p class="text-sm text-gray-600 mt-2">Tổng điểm đạt được</p>
+                <p id="result-score" class="text-6xl font-black text-red-600 my-1 drop-shadow-md">0</p>
+                <p class="text-sm font-bold text-gray-500">/ 300 điểm</p>
+            </div>
+
+            <div id="result-message" class="text-lg font-bold text-blue-800 mb-6 px-2">
+                <!-- Dynamic message -->
+            </div>
+
+            <button onclick="resetGame()" class="w-full bg-gradient-to-r from-red-500 to-yellow-500 text-white font-black text-xl py-3 rounded-xl shadow-lg hover:from-red-600 hover:to-yellow-600 transform transition hover:scale-105 active:scale-95">
+                🔄 CHƠI LẠI
+            </button>
+        </div>
+    </div>
+
+    <!-- RULES MODAL -->
+    <div id="rules-modal" class="fixed inset-0 bg-black/60 z-50 flex justify-center items-center hidden backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
+            <button onclick="closeRules()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+            <h2 class="text-2xl font-black text-red-600 mb-4 flex items-center gap-2">📜 Luật Chơi</h2>
+            <ul class="space-y-3 text-gray-700 font-medium">
+                <li>🎯 Trò chơi gồm <strong>30 câu hỏi</strong> Trắc nghiệm Toán lớp 6.</li>
+                <li>⏱️ Bạn có <strong>30 phút (1800 giây)</strong> để hoàn thành tất cả.</li>
+                <li>✅ Trả lời <strong>Đúng</strong>: +10 điểm.</li>
+                <li>❌ Trả lời <strong>Sai</strong>: 0 điểm. (Hệ thống sẽ chỉ ra đáp án đúng).</li>
+                <li>🎁 <strong>Phần thưởng đặc biệt:</strong> Đạt điểm tối đa (300/300) sẽ được trúng thưởng 1.000 điểm từ BTC!</li>
+            </ul>
+            <button onclick="closeRules()" class="mt-6 w-full bg-yellow-400 text-red-800 font-bold py-3 rounded-xl hover:bg-yellow-500">ĐÃ HIỂU!</button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA: 30 Questions extracted from the PDF ---
+        const rawQuestions = [
+            { text: "Phân số \\(\\frac{2}{-5}\\) được đọc là:", options: [{t: "hai phần âm năm", c: true}, {t: "âm hai phần năm", c: false}, {t: "hai phân năm", c: false}, {t: "năm phân âm hai", c: false}] },
+            { text: "Cho \\(15cm = ? m\\). Phân số thích hợp thay cho dấu ? là:", options: [{t: "\\(\\frac{15}{100}\\)", c: true}, {t: "\\(\\frac{15}{10}\\)", c: false}, {t: "\\(\\frac{15}{1000}\\)", c: false}, {t: "\\(\\frac{15}{10000}\\)", c: false}] },
+            { text: "Cho \\(32g = ? kg\\). Phân số thích hợp thay cho dấu ? là:", options: [{t: "\\(\\frac{32}{1000}\\)", c: true}, {t: "\\(\\frac{32}{100}\\)", c: false}, {t: "\\(\\frac{32}{10}\\)", c: false}, {t: "\\(\\frac{32}{10000}\\)", c: false}] },
+            { text: "Cặp phân số nào sau đây bằng nhau?", options: [{t: "\\(\\frac{-4}{15}\\) và \\(\\frac{-8}{30}\\)", c: true}, {t: "\\(\\frac{-4}{15}\\) và \\(\\frac{-8}{20}\\)", c: false}, {t: "\\(\\frac{-4}{15}\\) và \\(\\frac{-6}{20}\\)", c: false}, {t: "\\(\\frac{-4}{15}\\) và \\(\\frac{-8}{40}\\)", c: false}] },
+            // CÂU 5 ĐẶC BIỆT: Chữ "KHÔNG" in hoa, in đậm, gạch chân, màu đỏ
+            { text: "Phân số nào sau đây <span class='font-black underline text-red-600 uppercase text-2xl mx-1'>KHÔNG</span> bằng với phân số \\(\\frac{-3}{8}\\)?", options: [{t: "\\(\\frac{-4}{12}\\)", c: true}, {t: "\\(\\frac{6}{-16}\\)", c: false}, {t: "\\(\\frac{-6}{16}\\)", c: false}, {t: "\\(\\frac{3}{-8}\\)", c: false}] },
+            { text: "25 phút bằng bao nhiêu phần của 1 giờ?", options: [{t: "\\(\\frac{5}{12}\\)", c: true}, {t: "\\(\\frac{25}{100}\\)", c: false}, {t: "\\(\\frac{25}{10}\\)", c: false}, {t: "\\(\\frac{-5}{12}\\)", c: false}] },
+            { text: "Rút gọn phân số \\(\\frac{224}{144}\\) ta được phân số:", options: [{t: "\\(\\frac{14}{9}\\)", c: true}, {t: "\\(\\frac{19}{3}\\)", c: false}, {t: "\\(\\frac{19}{7}\\)", c: false}, {t: "\\(\\frac{16}{3}\\)", c: false}] },
+            { text: "Biết \\(\\frac{5}{-9} = \\frac{x}{18}\\). Giá trị nguyên của x là:", options: [{t: "x = -10", c: true}, {t: "x = 2", c: false}, {t: "x = -2", c: false}, {t: "x = 6", c: false}] },
+            { text: "Phân số nhỏ nhất trong các phân số \\(\\frac{-1}{4} ; \\frac{3}{8} ; \\frac{0}{-5} ; \\frac{5}{-8}\\) là:", options: [{t: "\\(\\frac{5}{-8}\\)", c: true}, {t: "\\(\\frac{-1}{4}\\)", c: false}, {t: "\\(\\frac{3}{8}\\)", c: false}, {t: "\\(\\frac{0}{-5}\\)", c: false}] },
+            { text: "Biết \\(\\frac{2}{3} < \\frac{x}{6} < 1\\). Giá trị nguyên của x là:", options: [{t: "x = 5", c: true}, {t: "x = 2", c: false}, {t: "x = -2", c: false}, {t: "x = 6", c: false}] },
+            { text: "Hỗn số \\(2\\frac{5}{8}\\) viết dưới dạng phân số là:", options: [{t: "\\(\\frac{21}{8}\\)", c: true}, {t: "\\(\\frac{15}{8}\\)", c: false}, {t: "\\(\\frac{-15}{8}\\)", c: false}, {t: "\\(\\frac{42}{8}\\)", c: false}] },
+            { text: "Kết quả của phép tính \\(\\frac{2}{-5} + \\frac{-3}{10}\\) là:", options: [{t: "\\(\\frac{-7}{10}\\)", c: true}, {t: "\\(\\frac{-1}{10}\\)", c: false}, {t: "\\(\\frac{-1}{15}\\)", c: false}, {t: "\\(\\frac{-1}{5}\\)", c: false}] },
+            { text: "Số đối của phân số \\(\\frac{1}{-4}\\) là:", options: [{t: "\\(\\frac{1}{4}\\)", c: true}, {t: "\\(\\frac{1}{-4}\\)", c: false}, {t: "\\(\\frac{-1}{4}\\)", c: false}, {t: "\\(\\frac{-1}{-4}\\)", c: false}] },
+            { text: "Kết quả của phép tính \\(\\frac{-5}{12} - \\frac{3}{-8}\\) là:", options: [{t: "\\(\\frac{-1}{24}\\)", c: true}, {t: "\\(\\frac{-1}{8}\\)", c: false}, {t: "\\(\\frac{1}{24}\\)", c: false}, {t: "\\(\\frac{-1}{-24}\\)", c: false}] },
+            { text: "Biết \\(x - \\frac{5}{12} = \\frac{7}{18}\\). Giá trị của x là:", options: [{t: "\\(\\frac{29}{36}\\)", c: true}, {t: "\\(\\frac{1}{36}\\)", c: false}, {t: "\\(\\frac{-1}{36}\\)", c: false}, {t: "\\(\\frac{-29}{36}\\)", c: false}] },
+            { text: "Kết quả của phép tính \\(\\frac{2}{-5} \\cdot \\frac{-10}{6}\\) là:", options: [{t: "\\(\\frac{2}{3}\\)", c: true}, {t: "\\(\\frac{-18}{-120}\\)", c: false}, {t: "\\(\\frac{-12}{-11}\\)", c: false}, {t: "\\(\\frac{-8}{1}\\)", c: false}] },
+            { text: "Số nghịch đảo của phân số \\(\\frac{-1}{-4}\\) là:", options: [{t: "4", c: true}, {t: "-4", c: false}, {t: "\\(\\frac{1}{-4}\\)", c: false}, {t: "\\(\\frac{-1}{4}\\)", c: false}] },
+            { text: "Phép tính nào sau đây cho kết quả là \\(\\frac{-12}{35}\\)?", options: [{t: "\\(\\frac{-4}{7} \\cdot \\frac{3}{5}\\)", c: true}, {t: "\\(\\frac{-10}{7} \\cdot \\frac{-2}{5}\\)", c: false}, {t: "\\(\\frac{-4}{7} + \\frac{3}{5}\\)", c: false}, {t: "\\(\\frac{4}{7} \\cdot \\frac{3}{5}\\)", c: false}] },
+            { text: "\\(\\frac{2}{5}\\) của một số là 40, số đó là:", options: [{t: "100", c: true}, {t: "16", c: false}, {t: "-64", c: false}, {t: "64", c: false}] },
+            { text: "Một cửa hàng bán \\(\\frac{3}{7}\\) số vải thì còn 420 mét vải. Số mét vải ban đầu là:", options: [{t: "735m", c: true}, {t: "180m", c: false}, {t: "420m", c: false}, {t: "600m", c: false}] },
+            { text: "Điểm M nằm trên đường thẳng d kí hiệu là:", options: [{t: "\\(M \\in d\\)", c: true}, {t: "\\(M \\equiv d\\)", c: false}, {t: "\\(d \\in M\\)", c: false}, {t: "\\(M \\notin d\\)", c: false}] },
+            { text: "Hai đường thẳng song song với nhau nếu:", options: [{t: "chúng không có điểm chung", c: true}, {t: "chúng có hai điểm chung", c: false}, {t: "chúng có một điểm chung", c: false}, {t: "chúng có vô số điểm chung", c: false}] },
+            { text: "Cho đoạn thẳng AB = 5cm. M và N nằm giữa A và B sao cho AM=BN=2cm. Độ dài MN là:", options: [{t: "1cm", c: true}, {t: "2cm", c: false}, {t: "3cm", c: false}, {t: "4cm", c: false}] },
+            { text: "Nếu I là trung điểm của đoạn thẳng AB thì:", options: [{t: "IA + IB = AB và IA = IB", c: true}, {t: "IA + AB = IB", c: false}, {t: "IA = AB", c: false}, {t: "A nằm giữa I và B", c: false}] },
+            { text: "Qua hai điểm phân biệt A và B ta vẽ được:", options: [{t: "một đường thẳng", c: true}, {t: "hai đường thẳng", c: false}, {t: "vô số đường thẳng", c: false}, {t: "2 đoạn thẳng", c: false}] },
+            { text: "Ba điểm thẳng hàng là ba điểm:", options: [{t: "nằm trên một đường thẳng", c: true}, {t: "nằm trên hai đường thẳng", c: false}, {t: "nằm trên ba đoạn thẳng", c: false}, {t: "nằm trên nhiều đường thẳng", c: false}] },
+            { text: "Vẽ 3 đường thẳng đôi một cắt nhau nhưng không cùng đi qua 1 điểm. Số giao điểm là:", options: [{t: "3", c: true}, {t: "1", c: false}, {t: "2", c: false}, {t: "4", c: false}] },
+            { text: "Một vòi nước xả trong 3 giờ thì hết bể đầy. Sau 40 phút, phân số biểu thị nước xả là:", options: [{t: "\\(\\frac{2}{9}\\)", c: true}, {t: "\\(\\frac{4}{9}\\)", c: false}, {t: "\\(\\frac{1}{9}\\)", c: false}, {t: "\\(\\frac{5}{9}\\)", c: false}] },
+            { text: "Để làm bánh cần \\(\\frac{3}{8}kg\\) bột, \\(\\frac{1}{2}kg\\) đường, \\(\\frac{1}{3}kg\\) sữa, \\(\\frac{2}{5}kg\\) kem. Nguyên liệu ít nhất là:", options: [{t: "Sữa tươi", c: true}, {t: "Bột mì", c: false}, {t: "Đường", c: false}, {t: "Kem tươi", c: false}] },
+            { text: "Kết quả của phép tính (-4) : \\(\\frac{-1}{8}\\) là:", options: [{t: "32", c: true}, {t: "-32", c: false}, {t: "\\(\\frac{1}{2}\\)", c: false}, {t: "\\(\\frac{-1}{2}\\)", c: false}] }
+        ];
+
+        // --- GAME STATE ---
+        let gameQuestions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let timeLeft = 1800;
+        let timerInterval;
+        let isProcessing = false;
+
+        let player = { name: "", class: "" };
+
+        // --- AUDIO CONTEXT (Web Audio API) ---
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                // Happy "Ting" sound
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
+                osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1); // A6
+                gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else {
+                // Sad "Beep" sound
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+
+        // --- UTILS ---
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        const WISHES = [
+            "🌸 Chúc bạn một năm mới học giỏi, luôn đạt điểm 10 nhé!",
+            "🌼 Chúc bạn vạn sự như ý, nhẩm toán như thần!",
+            "🧧 Chúc bạn năm mới chăm ngoan, bài toán nào cũng giải quyết gọn gàng!",
+            "🌸 Năm mới phát tài phát lộc, học toán siêu tốc!",
+            "🌼 Chúc bạn tràn đầy niềm vui, học tập tấn tới!"
+        ];
+
+        // --- CORE LOGIC ---
+        function showRules() {
+            document.getElementById('rules-modal').classList.remove('hidden');
+        }
+
+        function closeRules() {
+            document.getElementById('rules-modal').classList.add('hidden');
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('input-name').value.trim();
+            const classInput = document.getElementById('input-class').value.trim();
+
+            if(!nameInput || !classInput) {
+                alert("Vui lòng nhập đầy đủ Họ Tên và Lớp nhé!");
+                return;
+            }
+
+            // Bật chế độ Toàn màn hình (Fullscreen)
+            const elem = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(err => console.log("Không thể bật fullscreen:", err));
+                } else if (elem.webkitRequestFullscreen) { /* Safari */
+                    elem.webkitRequestFullscreen();
+                } else if (elem.msRequestFullscreen) { /* IE11 */
+                    elem.msRequestFullscreen();
+                }
+            }
+
+            player.name = nameInput;
+            player.class = classInput;
+
+            // Init Audio on user interaction
+            initAudio();
+
+            // Prepare Game Data
+            score = 0;
+            timeLeft = 1800;
+            currentIdx = 0;
+            
+            // Clone and Shuffle questions
+            gameQuestions = shuffleArray(rawQuestions).map(q => ({
+                text: q.text,
+                options: shuffleArray(q.options) // Shuffle options for each question
+            }));
+
+            // UI Transitions
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+
+            document.getElementById('player-info').innerText = `${player.name} - ${player.class}`;
+            document.getElementById('score-display').innerText = score;
+            
+            updateTimerDisplay();
+            startTimer();
+            loadQuestion();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const min = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const sec = (timeLeft % 60).toString().padStart(2, '0');
+            const display = document.getElementById('timer-display');
+            display.innerText = `${min}:${sec}`;
+            
+            if(timeLeft <= 30) {
+                display.classList.add('animate-pulse', 'text-red-600');
+            } else {
+                display.classList.remove('animate-pulse');
+            }
+        }
+
+        function loadQuestion() {
+            if (currentIdx >= gameQuestions.length) {
+                endGame();
+                return;
+            }
+
+            isProcessing = false;
+            const q = gameQuestions[currentIdx];
+            
+            document.getElementById('current-question-num').innerText = currentIdx + 1;
+            document.getElementById('question-text').innerHTML = q.text;
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option bg-white text-lg md:text-2xl font-bold py-4 md:py-6 px-4 rounded-xl w-full text-center text-gray-700 shadow-md border-2 border-gray-200';
+                btn.innerHTML = opt.t;
+                btn.dataset.correct = opt.c;
+                btn.onclick = () => handleSelect(btn, opt.c);
+                grid.appendChild(btn);
+            });
+
+            // Re-render MathJax
+            if(window.MathJax) {
+                MathJax.typesetPromise([document.getElementById('question-text'), grid]).catch((err) => console.log(err));
+            }
+        }
+
+        function handleSelect(selectedBtn, isCorrect) {
+            if (isProcessing) return;
+            isProcessing = true; // Lock
+
+            const allBtns = document.querySelectorAll('.btn-option');
+            
+            // Disable all buttons
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('opacity-80', 'cursor-not-allowed');
+            });
+
+            if (isCorrect) {
+                // Correct path
+                playSound('correct');
+                selectedBtn.classList.remove('opacity-80');
+                selectedBtn.classList.add('correct');
+                score += 10;
+                document.getElementById('score-display').innerText = score;
+                
+                // Advance fast
+                setTimeout(() => {
+                    currentIdx++;
+                    loadQuestion();
+                }, 1000);
+            } else {
+                // Wrong path
+                playSound('wrong');
+                selectedBtn.classList.remove('opacity-80');
+                selectedBtn.classList.add('wrong');
+                
+                // Highlight correct answer
+                allBtns.forEach(btn => {
+                    if (btn.dataset.correct === "true") {
+                        btn.classList.remove('opacity-80');
+                        btn.classList.add('correct');
+                    }
+                });
+
+                // Advance slower to let them see the correct answer
+                setTimeout(() => {
+                    currentIdx++;
+                    loadQuestion();
+                }, 2000);
+            }
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            // Hiển thị Tên, Lớp và Điểm số nổi bật
+            document.getElementById('result-player').innerText = player.name;
+            document.getElementById('result-class').innerText = `Lớp: ${player.class}`;
+            document.getElementById('result-score').innerText = score;
+
+            const msgDiv = document.getElementById('result-message');
+            const iconDiv = document.getElementById('result-icon');
+
+            // Lời chúc ngẫu nhiên
+            const randomWish = WISHES[Math.floor(Math.random() * WISHES.length)];
+
+            // Logic thay đổi Lời khen dựa trên mốc điểm
+            if (score === 300) {
+                iconDiv.innerText = "🏆";
+                msgDiv.innerHTML = `
+                    <div class="text-red-600 font-black text-2xl mb-2">ĐIỂM TUYỆT ĐỐI! QUÁ XUẤT SẮC!</div>
+                    <p class="text-green-700 text-base font-bold bg-green-100 p-3 rounded-lg border border-green-300 mb-3">
+                        Wow! Trúng thưởng <span class="text-red-600 text-xl">1.000 điểm</span>!<br>
+                        Hãy chụp màn hình này khoe ngay với thầy cô nhé!
+                    </p>
+                    <p class="text-gray-700 font-medium italic">"Tuyệt vời lắm! Giữ vững phong độ này trong bài thi giữa kì em nhé!"</p>
+                `;
+            } else if (score >= 240) {
+                iconDiv.innerText = "🌟";
+                msgDiv.innerHTML = `
+                    <div class="text-yellow-600 font-black text-2xl mb-2">RẤT GIỎI! CỐ GẮNG CHÚT NỮA THÔI!</div>
+                    <p class="text-gray-700 font-medium italic px-2">"Điểm số của em cực kỳ ấn tượng. Chỉ sai sót một chút xíu thôi, hãy thử chơi lại lần nữa để lấy điểm tuyệt đối 300/300 và nhận phần thưởng nhé!"</p>
+                `;
+            } else if (score >= 150) {
+                iconDiv.innerText = "👍";
+                msgDiv.innerHTML = `
+                    <div class="text-green-600 font-black text-xl mb-2">LÀM TỐT LẮM! HÃY BỨT PHÁ NHÉ!</div>
+                    <p class="text-gray-700 font-medium italic px-2">"Kiến thức của em đã khá vững rồi. Đừng nản lòng, mỗi lần sai là một lần học. Hãy thử làm lại một lần nữa để ghi nhớ sâu hơn nhé!"</p>
+                `;
+            } else {
+                iconDiv.innerText = "💪";
+                msgDiv.innerHTML = `
+                    <div class="text-blue-600 font-black text-xl mb-2">MỌI NỖ LỰC ĐỀU ĐÁNG GIÁ!</div>
+                    <p class="text-gray-700 font-medium italic px-2">"Đừng vội buồn! Hãy mở đề cương ra xem lại một chút và thử sức lần nữa. Thầy cô luôn tin tưởng em sẽ tiến bộ vượt bậc ở lần chơi sau. Cố lên em nhé!"</p>
+                `;
+            }
+        }
+
+        function resetGame() {
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-class').value = '';
+        }
+
+        // --- DECORATIONS (Falling Petals) ---
+        function createPetals() {
+            const container = document.getElementById('petals-container');
+            const emojis = ['🌸', '🌼'];
+            for(let i=0; i<15; i++) {
+                let petal = document.createElement('div');
+                petal.className = 'petal text-xl md:text-3xl';
+                petal.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                petal.style.left = Math.random() * 100 + 'vw';
+                petal.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                petal.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(petal);
+            }
+        }
+        createPetals();
+
+    </script>
+</body>
+</html>
